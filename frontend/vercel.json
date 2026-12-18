@@ -1,4 +1,5 @@
 {
+  "installCommand": "yarn install --ignore-scripts",
   "buildCommand": "yarn build",
   "outputDirectory": "dist",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
