@@ -17,7 +17,7 @@ import { useApi } from "@/src/services/hooks";
 import { usesNativeTabs } from "@/src/navigation";
 import { radius, spacing, useTheme } from "@/src/theme";
 
-const HERO = "https://images.unsplash.com/photo-1765896387387-0538bc9f997e?crop=entropy&cs=srgb&fm=jpg&q=80&w=1200";
+const HERO = "https://images.unsplash.com/photo-1755844634290-52b74b8bab56?w=1000&q=80";
 const CAT_ICON: Record<string, any> = { baba: "happy-outline", cuidador: "accessibility-outline", diarista: "sparkles-outline", outros: "construct-outline" };
 
 export default function Home() {
