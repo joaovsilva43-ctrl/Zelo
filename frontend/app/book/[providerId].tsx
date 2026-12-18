@@ -36,13 +36,40 @@ export default function Book() {
   const [hours, setHours] = useState(4);
   const [date, setDate] = useState(isoDate(days[0]));
   const [shift, setShift] = useState(currentShift());
-  const [address, setAddress] = useState(user ? `${user.neighborhood}, ${user.city}` : "");
+  const [cep, setCep] = useState("");
+const [cepOk, setCepOk] = useState(false);
+const [cepLoading, setCepLoading] = useState(false);
+const [street, setStreet] = useState("");
+const [number, setNumber] = useState("");
+const [district, setDistrict] = useState("");
+const [city, setCity] = useState("");
   const [notes, setNotes] = useState("");
   const [recurring, setRecurring] = useState("nao");
   const [recDays, setRecDays] = useState<number[]>([]);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const [warning, setWarning] = useState<any>(null);
+  const onCep = async (txt: string) => {
+  const digits = txt.replace(/\D/g, "").slice(0, 8);
+  setCep(digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits);
+  setCepOk(false);
+  if (digits.length < 8) return;
+  setCepLoading(true);
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+    const d = await r.json();
+    if (d.erro) { setErr("CEP não encontrado."); return; }
+    setStreet(d.logradouro || "");
+    setDistrict(d.bairro || "");
+    setCity(d.localidade || "");
+    setCepOk(true);
+    setErr("");
+  } catch {
+    setErr("Não foi possível buscar o CEP. Tente de novo.");
+  } finally {
+    setCepLoading(false);
+  }
+};
 
   useEffect(() => {
     if (p && !type) {
@@ -64,7 +91,10 @@ export default function Book() {
 
   const submit = async () => {
     setErr("");
-    if (address.trim().length < 5) return setErr("Informe o endereço do serviço.");
+   if (!cepOk) return setErr("Informe um CEP válido do local do serviço.");
+if (street.trim().length < 3) return setErr("Informe a rua.");
+if (!number.trim()) return setErr("Informe o número.");
+const address = `${street.trim()}, ${number.trim()} - ${district.trim() || "Centro"}, ${city.trim()} - CEP ${cep}`;
     if (!isUrgent && !available.includes(shift)) return setErr("Escolha um turno disponível nesse dia.");
     if (recurring === "sim" && !recDays.length) return setErr("Escolha os dias da semana da recorrência.");
     setLoading(true);
@@ -137,7 +167,12 @@ export default function Book() {
             <Row><Icon name="flash" size={18} color={colors.warning} /><Txt style={{ flex: 1 }}>Para hoje, turno da {SHIFT_LABEL[currentShift()].toLowerCase()}. Taxa de urgência {brl(p.urgency_fee)}.</Txt></Row>
           </Card>
         )}
-        <Field testID="book-address-input" label="Endereço do serviço" value={address} onChangeText={setAddress} placeholder="Rua, número, bairro" />
+        <Field testID="book-cep-input" label="CEP do serviço" value={cep} onChangeText={onCep} placeholder="00000-000" />
+{cepLoading ? <Txt variant="caption">Buscando endereço...</Txt> : null}
+<Field testID="book-street-input" label="Rua" value={street} onChangeText={setStreet} placeholder="Rua" />
+<Field testID="book-number-input" label="Número" value={number} onChangeText={setNumber} placeholder="Ex.: 120 (ou S/N)" />
+<Field testID="book-district-input" label="Bairro" value={district} onChangeText={setDistrict} placeholder="Bairro" />
+<Field testID="book-city-input" label="Cidade" value={city} onChangeText={setCity} placeholder="Cidade" />
         <Field testID="book-notes-input" label="Recados (opcional)" value={notes} onChangeText={setNotes} multiline placeholder="Ex.: 2 crianças, 3 e 6 anos" />
         {!isUrgent ? (
           <View style={{ gap: spacing.sm }}>

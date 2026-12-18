@@ -36,6 +36,7 @@ type Draft = {
   email: string;
   cep: string;
   street: string;
+  number: string;
   state: string;
   city: string;
   neighborhood: string;
@@ -50,7 +51,7 @@ type Draft = {
   disponivel_urgencia: boolean;
   urgency_fee: number | null;
 };
-const EMPTY: Draft = { role: "", name: "", email: "", cep: "", street: "", state: "", city: "", neighborhood: "", category: "baba", services: [], experience_years: "", experience_desc: "", bio: "", ages: [], shifts: {}, pricing: [{ type: "turno", value: null }], disponivel_urgencia: false, urgency_fee: 25 };
+const EMPTY: Draft = { role: "", name: "", email: "", cep: "", street: "", number: "", state: "", city: "", neighborhood: "", category: "baba", services: [], experience_years: "", experience_desc: "", bio: "", ages: [], shifts: {}, pricing: [{ type: "turno", value: null }], disponivel_urgencia: false, urgency_fee: 25 };
 
 export default function Register() {
   const router = useRouter();
@@ -66,7 +67,7 @@ export default function Register() {
   const [loading, setLoading] = useState(false);
   const [consent, setConsent] = useState(false);
   const [certificate, setCertificate] = useState<string | null>(null);
-  
+
   const onCepFound = (a: CepAddress) =>
     setD((p) => ({
       ...p,
@@ -118,6 +119,9 @@ export default function Register() {
         if (d.name.trim().length < 2) return setErr("Digite seu nome.");
         if (!isEmail(d.email)) return setErr("Digite um e-mail válido (ex.: nome@gmail.com).");
         if (password.length < 8) return setErr("A senha precisa ter pelo menos 8 caracteres.");
+        if (d.cep.replace(/\D/g, "").length !== 8) return setErr("Informe o CEP completo (8 números).");
+        if (d.street.trim().length < 3) return setErr("Informe a rua.");
+        if (!d.number.trim()) return setErr("Informe o número (ou S/N).");
         if (!d.city.trim()) return setErr("Informe sua cidade.");
         setLoading(true);
         await register({ email: d.email.trim(), password, role: d.role, name: d.name.trim(), city: d.city.trim(), neighborhood: d.neighborhood.trim() || "Centro" });
@@ -138,7 +142,7 @@ export default function Register() {
         setMe(
           await api("/providers/me", {
             method: "PUT",
-            body: { 
+            body: {
               category: d.category, services: d.services, city: d.city, neighborhood: d.neighborhood.trim() || "Centro", bio: d.bio,
               experience_years: parseInt(d.experience_years || "0", 10), experience_desc: d.experience_desc, ages: d.ages,
               shifts: d.shifts, pricing: d.pricing, disponivel_urgencia: d.disponivel_urgencia, urgency_fee: d.urgency_fee ?? 0,
@@ -211,14 +215,10 @@ export default function Register() {
                 </View>
               ) : null}
               <CepField value={d.cep} onChange={(v) => set("cep", v)} onFound={onCepFound} />
-              <Row style={{ alignItems: "flex-start" }}>
-                <View style={{ flex: 1 }}>
-                  <Field testID="register-city-input" label="Cidade" value={d.city} onChangeText={(v) => set("city", v)} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Field testID="register-neighborhood-input" label="Bairro" value={d.neighborhood} onChangeText={(v) => set("neighborhood", v)} />
-                </View>
-              </Row>
+              <Field testID="register-street-input" label="Rua" value={d.street} onChangeText={(v) => set("street", v)} placeholder="Rua" />
+              <Field testID="register-number-input" label="Número" value={d.number} onChangeText={(v) => set("number", v)} placeholder="Ex.: 120 (ou S/N)" />
+              <Field testID="register-neighborhood-input" label="Bairro" value={d.neighborhood} onChangeText={(v) => set("neighborhood", v)} placeholder="Bairro" />
+              <Field testID="register-city-input" label="Cidade" value={d.city} onChangeText={(v) => set("city", v)} placeholder="Cidade" />
             </>
           )}
           {key === "foto" && (
